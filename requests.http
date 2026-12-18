@@ -1,0 +1,159 @@
+# Run requests in order on a fresh database. Update the two IDs after POST if needed.
+@base = http://localhost:8080/api
+@profileId = 1
+@listingId = 1
+
+### 200 with []
+GET {{base}}/profiles
+
+### 200 with []
+GET {{base}}/listings
+
+### 201 with a generated profile ID
+POST {{base}}/profiles
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.test",
+  "bio": "Teaches Java to beginners",
+  "tags": ["java"]
+}
+
+### 200 with Asha
+GET {{base}}/profiles
+
+### 200 with the profile DTO
+GET {{base}}/profiles/{{profileId}}
+
+### 200 with [] for an existing tutor without listings
+GET {{base}}/listings/by-owner/{{profileId}}
+
+### 201 with a generated listing ID
+POST {{base}}/listings
+Content-Type: application/json
+
+{
+  "title": "Java collections practice",
+  "description": "Beginner exercises on lists and maps",
+  "tags": ["collections"],
+  "ownerId": {{profileId}}
+}
+
+### 200 with the new listing
+GET {{base}}/listings
+
+### 200 with the listing DTO and ownerId
+GET {{base}}/listings/{{listingId}}
+
+### 200 with Asha once
+GET {{base}}/profiles/search?tag=JaVa
+
+### 200 with the listing once
+GET {{base}}/listings/search?tag=CoLLections
+
+### 200 with the owner's listing
+GET {{base}}/listings/by-owner/{{profileId}}
+
+### 200 with [] because a partial tag does not match
+GET {{base}}/profiles/search?tag=jav
+
+### 200 with []
+GET {{base}}/listings/search?tag=missing
+
+### 200 with only bio changed
+PATCH {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{"bio":"Teaches Java and DSA"}
+
+### 200 with only title changed
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"title":"Java lists and maps"}
+
+### 200 with bio unchanged
+PATCH {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{"bio":null}
+
+### 200 with ownerId unchanged
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"ownerId":null}
+
+### 200 with full profile replacement and the same ID
+PUT {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.test",
+  "bio": "Java basics for beginners",
+  "tags": ["java", "dsa"]
+}
+
+### 200 with full listing replacement and the same ID
+PUT {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{
+  "title": "Practice with Java lists",
+  "description": "Beginner exercises on Java lists",
+  "tags": ["collections", "lists"],
+  "ownerId": {{profileId}}
+}
+
+### 400 for incomplete PUT
+PUT {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{"name":"Asha"}
+
+### 400 for an empty title
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"title":""}
+
+### 400 for a missing search parameter
+GET {{base}}/profiles/search
+
+### 404 for an unknown profile
+GET {{base}}/profiles/99999
+
+### 404 for an unknown listing
+GET {{base}}/listings/99999
+
+### 404 for an unknown owner
+GET {{base}}/listings/by-owner/99999
+
+### 404 when assigning an unknown owner
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"ownerId":99999}
+
+### 409 for a case-insensitive email conflict
+POST {{base}}/profiles
+Content-Type: application/json
+
+{
+  "name": "Another tutor",
+  "email": "ASHA@example.test",
+  "bio": "Teaches maths",
+  "tags": ["maths"]
+}
+
+# Stop and restart the application in the same folder before the final three checks.
+### 200 with the updated profile and tags
+GET {{base}}/profiles/{{profileId}}
+
+### 200 with the updated listing and tags
+GET {{base}}/listings/{{listingId}}
+
+### 200 with the persisted owner relationship
+GET {{base}}/listings/by-owner/{{profileId}}
